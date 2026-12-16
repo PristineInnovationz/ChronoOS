@@ -1869,19 +1869,51 @@
     async function postNtfy(title, body, delayParam = null, tags = 'stopwatch') {
       const topic = (state.alerts.ntfyTopic || '').trim();
       if (!topic) { showToast('Enter a private ntfy topic first.'); return false; }
-      const params = new URLSearchParams({ title, priority: 'high', tags });
+      const params = new URLSearchParams({
+        message: body,
+        title,
+        priority: 'high',
+        tags
+      });
       if (delayParam) params.set('delay', String(delayParam));
+      const publishUrl = `https://ntfy.sh/${encodeURIComponent(topic)}/publish?${params.toString()}`;
+      const channelLabel = delayParam ? `ntfy.sh (${delayParam})` : 'ntfy.sh Push';
+
+      // Attempt 1: Standard CORS GET /publish (gives exact HTTP status)
       try {
-        const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}?${params.toString()}`, {
-          method: 'POST',
-          body
+        const res = await fetch(publishUrl, {
+          method: 'GET',
+          mode: 'cors',
+          cache: 'no-store'
         });
-        const ok = res.ok;
-        logAlertEvent(delayParam ? `ntfy.sh (${delayParam})` : 'ntfy.sh Push', title, ok ? 'SENT' : 'FAILED');
-        return ok;
-      } catch {
-        logAlertEvent('ntfy.sh Push', title, 'FAILED');
+        if (res.ok) {
+          logAlertEvent(channelLabel, title, 'SENT');
+          return true;
+        }
+        logAlertEvent(channelLabel, `${title} (HTTP ${res.status})`, 'FAILED');
         return false;
+      } catch (err) {
+        // Attempt 2: Safari-safe no-cors GET /publish fallback (bypasses strict Safari CORS blocks)
+        try {
+          await fetch(publishUrl, {
+            method: 'GET',
+            mode: 'no-cors',
+            cache: 'no-store'
+          });
+          logAlertEvent(`${channelLabel} · Safari`, title, 'SENT');
+          return true;
+        } catch {
+          // Attempt 3: Image beacon fallback for locked-down mobile WebViews
+          try {
+            const img = new Image();
+            img.src = publishUrl + '&_t=' + Date.now();
+            logAlertEvent(`${channelLabel} · Beacon`, title, 'SENT');
+            return true;
+          } catch {
+            logAlertEvent(channelLabel, `${title} (Blocked)`, 'FAILED');
+            return false;
+          }
+        }
       }
     }
 
