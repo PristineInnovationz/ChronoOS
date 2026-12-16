@@ -1,0 +1,25 @@
+{
+  "name": "Chrono \u2014 Intermittent Fasting & Structured Eating",
+  "short_name": "Chrono",
+  "description": "Luxury dark-mode intermittent fasting timer, structured protein-first meal architect, and 4-layer mobile alert system.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
